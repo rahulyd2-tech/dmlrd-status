@@ -87,7 +87,8 @@
   .dot.up { background: var(--up); } .dot.warn { background: var(--warn); } .dot.down { background: var(--down); } .dot.checking { background: var(--warn); }
   .name { min-width: 0; }
   .name b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .name a.url { display: block; font-size: 12px; color: var(--muted); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 1px 0 2px; }
+  .name .url { display: block; font-size: 12px; color: var(--muted); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 1px 0 2px; }
+  .name span.url { cursor: default; }
   .name a.url:hover { color: var(--ink); text-decoration: underline; }
   .name a.url:focus-visible { outline: 2px solid var(--up); outline-offset: 2px; border-radius: 3px; }
   .name i { font-style: normal; font-size: 11.5px; color: var(--faint); letter-spacing: .04em; }
@@ -180,8 +181,18 @@
   const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} days ago`; };
   const HOST = { xtreme2: 'XTREME2', 'github-pages': 'GITHUB PAGES', godaddy: 'GODADDY' };
   const DASH = '&ndash;';
-  // CR-2026-0128: show each check's full URL as a link (http/https only; new tab, no referrer).
-  const link = (u) => /^https?:\/\//i.test(String(u || '')) ? `<a class="url" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">${esc(u)}</a>` : '';
+  // CR-2026-0128: show each check's address as a link (http/https only; new tab, no referrer).
+  // CR-2026-0129: link to the site's main address, not the health-check address. A check may set
+  // link in the site list: a URL to show instead, or "" for a service with no web page (address shown, not linked).
+  const HEALTH = /^(\/debug)?\/(healthz|health|readyz)\/?$/i;
+  const origin = (u) => { try { return new URL(u).origin; } catch { return ''; } };
+  const mainUrl = (c) => { if (typeof c.link === 'string') return c.link; try { const u = new URL(c.url); return HEALTH.test(u.pathname) && !u.search ? u.origin + '/' : c.url; } catch { return ''; } };
+  const link = (c) => {
+    const u = mainUrl(c), tip = c.url && u !== c.url ? ` (checked at ${c.url})` : '';
+    if (/^https?:\/\//i.test(u)) return `<a class="url" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u + tip)}">${esc(u)}</a>`;
+    const shown = c.link === '' && /^https?:\/\//i.test(String(c.url || '')) ? origin(c.url) : '';
+    return shown ? `<span class="url" title="${esc('Service with no web page (checked at ' + c.url + ')')}">${esc(shown)}</span>` : '';
+  };
   const te = new TextEncoder(), td = new TextDecoder();
   const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const b64e = (u) => btoa(String.fromCharCode(...u));
@@ -250,7 +261,7 @@
         const up90 = runs ? (ups / runs * 100) : null;
         const prob = c.problem ? `<span class="prob ${c.level === 'down' ? '' : 'w'}">${esc(c.problem)}</span>` : '';
         return `<div class="row"><span class="dot ${c.level}" title="${c.level}"></span>
-          <div class="name"><b>${esc(c.name)}</b>${link(c.url)}<i>${HOST[c.host] || ''}</i>${prob}</div>
+          <div class="name"><b>${esc(c.name)}</b>${link(c)}<i>${HOST[c.host] || ''}</i>${prob}</div>
           <div class="bars">${cells}</div>
           <div class="num" title="Working, last 90 days"><b>${up90 === null ? DASH : up90 >= 99.995 ? '100' : up90.toFixed(2)}</b>${up90 === null ? '' : '%'}</div>
           <div class="num ms" title="Response time now">${c.ms != null && c.level !== 'down' ? `<b>${c.ms}</b> ms` : DASH}</div></div>`;

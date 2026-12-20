@@ -203,7 +203,7 @@ const latest = {
   overall: serverDown || cfg.checks.some((c) => state.checks[c.id].state === 'down') ? 'down' : cfg.checks.some((c) => results[c.id].level === 'warn') ? 'warn' : 'up',
   server: { xtreme2: srv.state, since: srv.since },
   groups: cfg.groups, servers: cfg.servers,
-  checks: cfg.checks.map((c) => { const r = results[c.id], s = state.checks[c.id]; return { id: c.id, name: c.name, group: c.group, host: c.host, url: c.url, level: s.state === 'down' ? 'down' : r.level === 'down' ? 'checking' : r.level, since: s.since, status: r.status, ms: r.ms, certDays: r.certDays, certValidTo: r.certValidTo, problem: r.error || r.warn.join('; ') || null }; }),
+  checks: cfg.checks.map((c) => { const r = results[c.id], s = state.checks[c.id]; return { id: c.id, name: c.name, group: c.group, host: c.host, url: c.url, link: c.link, level: s.state === 'down' ? 'down' : r.level === 'down' ? 'checking' : r.level, since: s.since, status: r.status, ms: r.ms, certDays: r.certDays, certValidTo: r.certValidTo, problem: r.error || r.warn.join('; ') || null }; }),
   recent,
 };
 await writeEnc(KEY, 'data/state.enc', JSON.stringify(state));
